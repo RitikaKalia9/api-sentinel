@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Delete {{ endpoint.name }}?</h1>
+<p>Its run history will also be deleted.</p>
+<form method="post">{% csrf_token %}<button>Yes, delete</button> <a href="{% url 'endpoint_list' %}">Cancel</a></form>
+{% endblock %}

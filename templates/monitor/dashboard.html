@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Dashboard</h1>
+<div class="counts">
+  <div class="card">Total<b>{{ counts.total }}</b></div>
+  <div class="card">Passing<b class="passing">{{ counts.passing }}</b></div>
+  <div class="card">Failing<b class="failing">{{ counts.failing }}</b></div>
+  <div class="card">Flagged<b class="flagged">{{ counts.flagged }}</b></div>
+  <div class="card">Not checked<b>{{ counts.unchecked }}</b></div>
+</div>
+<h2>Failing endpoints</h2>
+{% if failing %}
+  <table>
+    <tr><th>Name</th><th>Health</th><th>Reason</th><th>Last checked</th></tr>
+    {% for endpoint in failing %}
+      {% with result=endpoint.latest_result %}
+      <tr>
+        <td><a href="{% url 'endpoint_history' endpoint.pk %}">{{ endpoint.name }}</a></td>
+        <td class="{{ endpoint.health|slugify }}">{{ endpoint.health }}</td>
+        <td>{{ result.failure_reason }}</td>
+        <td>{{ result.checked_at|date:"d M, H:i" }}</td>
+      </tr>
+      {% endwith %}
+    {% endfor %}
+  </table>
+{% else %}
+  <p>Nothing is failing.</p>
+{% endif %}
+{% endblock %}

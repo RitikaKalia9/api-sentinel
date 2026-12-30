@@ -1,0 +1,145 @@
+"""Sends the GET request and decides pass or fail."""
+import http.client
+import json
+import socket
+import ssl
+import threading
+import time
+from urllib.parse import quote, urljoin
+
+from django.db import transaction
+
+from . import safety
+from .models import FLAG_AFTER, CheckResult, Endpoint
+
+TIMEOUT_SECONDS = 10
+MAX_REDIRECTS = 5
+MAX_BODY_BYTES = 1_000_000
+REDIRECT_CODES = (301, 302, 303, 307, 308)
+TIMED_OUT = "Request timed out"
+
+
+class CheckError(Exception):
+    def __init__(self, reason, status=None):
+        super().__init__(reason)
+        self.reason = reason
+        self.status = status
+
+
+class PinnedHTTPConnection(http.client.HTTPConnection):
+    """Connects to the IP address we already checked, not to a new DNS answer."""
+
+    def __init__(self, host, port, ip, timeout):
+        super().__init__(host, port, timeout=timeout)
+        self.ip = ip
+
+    def connect(self):
+        self.sock = socket.create_connection((self.ip, self.port), self.timeout)
+
+
+class PinnedHTTPSConnection(PinnedHTTPConnection):
+    default_port = 443
+
+    def connect(self):
+        super().connect()
+        context = ssl.create_default_context()
+        self.sock = context.wrap_socket(self.sock, server_hostname=self.host)
+
+
+def _cut(sock):
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+
+
+def _get_once(url, deadline):
+    """One GET request. Returns (status, location, body)."""
+    parts, host, port, ip = safety.resolve(url)
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise CheckError(TIMED_OUT)
+
+    kind = PinnedHTTPSConnection if parts.scheme == "https" else PinnedHTTPConnection
+    connection = kind(host, port, ip, remaining)
+    timer = None
+    try:
+        connection.connect()
+        # Cut the connection at the deadline, even if data arrives very slowly.
+        timer = threading.Timer(max(deadline - time.monotonic(), 0), _cut, [connection.sock])
+        timer.start()
+        path = quote(parts.path or "/", safe="/%:@!$&'()*+,;=-._~")
+        if parts.query:
+            path += "?" + quote(parts.query, safe="=&%/:?+,;@!$'()*-._~")
+        connection.request("GET", path, headers={"User-Agent": "API-Sentinel", "Accept": "*/*"})
+        response = connection.getresponse()
+        location = response.getheader("Location")
+        body = b""
+        if not (response.status in REDIRECT_CODES and location):
+            body = response.read(MAX_BODY_BYTES)
+        if time.monotonic() >= deadline:
+            raise CheckError(TIMED_OUT)
+        return response.status, location, body
+    except (OSError, http.client.HTTPException, ValueError):
+        if time.monotonic() >= deadline - 0.05:
+            raise CheckError(TIMED_OUT)
+        raise CheckError(safety.UNREACHABLE)
+    finally:
+        if timer:
+            timer.cancel()
+        connection.close()
+
+
+def fetch(url):
+    """GET a URL, checking every redirect. Returns (status, body)."""
+    deadline = time.monotonic() + TIMEOUT_SECONDS
+    for _ in range(MAX_REDIRECTS + 1):
+        status, location, body = _get_once(url, deadline)
+        if status in REDIRECT_CODES and location:
+            url = urljoin(url, location)
+            continue
+        return status, body
+    raise CheckError("Too many redirects")
+
+
+def judge(endpoint, status, elapsed_ms, body):
+    """Return the failure reason, or an empty string if the check passed."""
+    if status != endpoint.expected_status:
+        return f"Expected status {endpoint.expected_status}, got {status}"
+    if elapsed_ms > endpoint.max_response_ms:
+        return f"Too slow: limit {endpoint.max_response_ms} ms, took {elapsed_ms} ms"
+    if endpoint.required_field:
+        try:
+            data = json.loads(body)
+        except (ValueError, RecursionError):
+            return "Response is not valid JSON"
+        if not isinstance(data, dict) or endpoint.required_field not in data:
+            return f"Missing field: {endpoint.required_field}"
+    return ""
+
+
+def run_check(endpoint):
+    """Run one check, save the result and update the failure count."""
+    status = elapsed_ms = None
+    start = time.monotonic()
+    try:
+        status, body = fetch(endpoint.url)
+        elapsed_ms = round((time.monotonic() - start) * 1000)
+        reason = judge(endpoint, status, elapsed_ms, body)
+    except safety.UnsafeURL as error:
+        reason = str(error)
+    except CheckError as error:
+        reason = error.reason
+
+    with transaction.atomic():
+        current = Endpoint.objects.select_for_update().get(pk=endpoint.pk)
+        current.failure_count = current.failure_count + 1 if reason else 0
+        current.is_flagged = current.failure_count >= FLAG_AFTER
+        current.save(update_fields=["failure_count", "is_flagged"])
+        return CheckResult.objects.create(
+            endpoint=current,
+            passed=not reason,
+            status_code=status,
+            response_ms=elapsed_ms,
+            failure_reason=reason,
+        )

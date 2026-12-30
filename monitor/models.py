@@ -1,0 +1,53 @@
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
+
+FLAG_AFTER = 3  # failures in a row
+
+
+class Endpoint(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    name = models.CharField(max_length=100)
+    url = models.CharField("URL", max_length=500)
+    expected_status = models.PositiveIntegerField(
+        "Expected status code",
+        default=200,
+        validators=[MinValueValidator(100), MaxValueValidator(599)],
+    )
+    max_response_ms = models.PositiveIntegerField(
+        "Max response time (ms)", default=2000, validators=[MinValueValidator(1)]
+    )
+    required_field = models.CharField("Required JSON field", max_length=100, blank=True)
+    failure_count = models.PositiveIntegerField(default=0)
+    is_flagged = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+    def latest_result(self):
+        return self.results.first()
+
+    def health(self):
+        """Health is worked out, not stored."""
+        if self.is_flagged:
+            return "Flagged"
+        latest = self.latest_result()
+        if latest is None:
+            return "Not checked"
+        return "Passing" if latest.passed else "Failing"
+
+
+class CheckResult(models.Model):
+    endpoint = models.ForeignKey(Endpoint, on_delete=models.CASCADE, related_name="results")
+    checked_at = models.DateTimeField(auto_now_add=True)
+    passed = models.BooleanField()
+    status_code = models.PositiveIntegerField(null=True, blank=True)
+    response_ms = models.PositiveIntegerField(null=True, blank=True)
+    failure_reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-checked_at", "-id"]

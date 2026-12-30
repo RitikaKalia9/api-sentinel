@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Endpoints</h1>
+<p><a class="button" href="{% url 'endpoint_add' %}">Add endpoint</a></p>
+{% if endpoints %}
+<table>
+  <tr><th>Name</th><th>Health</th><th>Last checked</th><th>Time</th><th>Reason</th><th>Actions</th></tr>
+  {% for endpoint in endpoints %}
+    {% with result=endpoint.latest_result %}
+    <tr>
+      <td>{{ endpoint.name }}<br><small>{{ endpoint.url }}</small></td>
+      <td class="{{ endpoint.health|slugify }}">{{ endpoint.health }}</td>
+      <td>{{ result.checked_at|date:"d M, H:i"|default:"-" }}</td>
+      <td>{% if result.response_ms is not None %}{{ result.response_ms }} ms{% else %}-{% endif %}</td>
+      <td>{{ result.failure_reason|default:"-" }}</td>
+      <td class="actions">
+        <form method="post" action="{% url 'endpoint_run' endpoint.pk %}" class="run-form">{% csrf_token %}<button>Run</button></form>
+        <a href="{% url 'endpoint_edit' endpoint.pk %}">Edit</a>
+        <a href="{% url 'endpoint_delete' endpoint.pk %}">Delete</a>
+        <a href="{% url 'endpoint_history' endpoint.pk %}">History</a>
+      </td>
+    </tr>
+    {% endwith %}
+  {% endfor %}
+</table>
+{% else %}
+  <p>No endpoints yet.</p>
+{% endif %}
+{% endblock %}

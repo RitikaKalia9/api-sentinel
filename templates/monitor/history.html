@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Run history: {{ endpoint.name }}</h1>
+<form method="post" action="{% url 'endpoint_run' endpoint.pk %}" class="run-form">{% csrf_token %}<button>Run check</button></form>
+{% if results %}
+<table>
+  <tr><th>Date and time</th><th>Result</th><th>Status</th><th>Time</th><th>Reason</th></tr>
+  {% for r in results %}
+  <tr>
+    <td>{{ r.checked_at|date:"d M Y, H:i:s" }}</td>
+    <td class="{% if r.passed %}passing{% else %}failing{% endif %}">{% if r.passed %}Pass{% else %}Fail{% endif %}</td>
+    <td>{{ r.status_code|default:"-" }}</td>
+    <td>{% if r.response_ms is not None %}{{ r.response_ms }} ms{% else %}-{% endif %}</td>
+    <td>{{ r.failure_reason|default:"-" }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+  <p>No checks yet.</p>
+{% endif %}
+{% endblock %}
