@@ -153,10 +153,13 @@ Related tests: `test_run_all.py` (server side; the JavaScript has no automated t
 **AS-30 Limit failed logins**
 1. After 5 wrong passwords for one username from one IP address, login is
    refused for 15 minutes, even with the right password.
-2. Capital letters in the username do not give extra tries.
-3. A successful login clears the count. The count also starts again after
-   15 minutes without a failure.
-4. The limit covers `/login/` and `/admin/`.
+2. After 20 wrong passwords from one IP address, over all usernames, every login
+   from that address is refused. The count includes usernames that failed in the
+   last 15 minutes.
+3. Capital letters in the username do not give extra tries.
+4. A successful login clears that username's count. A count also starts again
+   after 15 minutes without a failure.
+5. The limits cover `/login/` and `/admin/`.
 
 Related tests: `test_lockout.py`
 
@@ -360,6 +363,7 @@ option was debated at the time.
 | Run all: one request at a time | One long request, or all at once | A slow API does not time out the whole page | Slower; page must stay open | Added later |
 | Login limit in a database table | A new library, or memory | No new library; shared by both server processes and kept after restart | A database write on each failure | Added later |
 | Count by username and IP | Username only | Someone elsewhere cannot lock you out | Many IP addresses get more tries | Added later |
+| Second limit: 20 failures for each IP | Only the username and IP limit | Stops one address trying many usernames | People sharing a network can block each other | Added later |
 | Read the IP from `CF-Connecting-IP` on Render | `X-Forwarded-For` | The visitor can forge the start of `X-Forwarded-For` | Depends on Render; found in community projects, not official docs | Added later |
 | Host on Render | Another host, or local only | Runs Django with PostgreSQL on a free plan | App sleeps when idle; free database expires | Added later |
 | GitHub Actions on both databases | Test only on my computer | Finds database differences on every push | Does not stop a bad deploy | Added later |

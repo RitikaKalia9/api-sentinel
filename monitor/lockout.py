@@ -1,7 +1,8 @@
-"""Limits failed logins: 5 wrong tries, then a 15 minute wait.
+"""Limits failed logins, then makes the visitor wait 15 minutes.
 
-Counted for each username and IP address together. It is a login "backend",
-so it covers both /login/ and /admin/.
+Two limits: 5 wrong tries for one username from one IP address, and 20 wrong
+tries from one IP address over all usernames (someone trying many names).
+It is a login "backend", so it covers both /login/ and /admin/.
 """
 from datetime import timedelta
 
@@ -9,11 +10,13 @@ from django.conf import settings
 from django.contrib.auth.backends import ModelBackend
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 
 from .models import LoginAttempt
 
-MAX_FAILURES = 5
+MAX_FAILURES = 5  # one username from one IP address
+MAX_FAILURES_PER_IP = 20  # all usernames from one IP address
 LOCK_TIME = timedelta(minutes=15)
 LOCKED_MESSAGE = "Too many failed logins. Try again in 15 minutes."
 
@@ -31,11 +34,13 @@ def attempt_key(request, username):
 
 
 def is_locked(request, username):
-    return LoginAttempt.objects.filter(
-        failures__gte=MAX_FAILURES,
-        last_failure__gt=timezone.now() - LOCK_TIME,
-        **attempt_key(request, username),
-    ).exists()
+    key = attempt_key(request, username)
+    recent = LoginAttempt.objects.filter(
+        ip=key["ip"], last_failure__gt=timezone.now() - LOCK_TIME)
+    if recent.filter(username=key["username"], failures__gte=MAX_FAILURES).exists():
+        return True
+    total = recent.aggregate(total=Sum("failures"))["total"] or 0
+    return total >= MAX_FAILURES_PER_IP
 
 
 def record_failure(request, username):
