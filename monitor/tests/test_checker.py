@@ -29,6 +29,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, b'[{"id": 1}]')
         if self.path == "/number":
             return self._send(200, b"5")
+        if self.path == "/short":
+            # Promises 100 bytes, sends 9, then closes the connection.
+            self.send_response(200)
+            self.send_header("Content-Length", "100")
+            self.end_headers()
+            self.wfile.write(b'{"id": 1}')
+            return
         if self.path == "/error":
             return self._send(500, b"{}")
         self._send(200, b'{"id": 1}')
@@ -134,6 +141,19 @@ class CheckerTests(TestCase):
 
     def test_list_is_fine_without_a_required_field(self):
         self.assertTrue(self.check("/list").passed)
+
+    def test_response_shorter_than_content_length_fails(self):
+        for field in ["", "id"]:
+            with self.subTest(field=field):
+                result = self.check("/short", required_field=field)
+                self.assertEqual(result.failure_reason, "Response is incomplete")
+
+    def test_our_own_size_limit_is_not_called_incomplete(self):
+        # /ok is complete (9 bytes), but we stop reading after 6.
+        with patch.object(checker, "MAX_BODY_BYTES", 5):
+            self.assertTrue(self.check("/ok").passed)
+            result = self.check("/ok", required_field="id")
+        self.assertEqual(result.failure_reason, "Response is too large")
 
     def test_redirect_loop_stops(self):
         self.assertEqual(self.check("/loop").failure_reason, "Too many redirects")

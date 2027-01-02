@@ -9,7 +9,7 @@
 | 3 | Not rated yet | monitor/checker.py | Deleting an endpoint while its check runs raises `Endpoint.DoesNotExist` | Handle it without an error page, also in Run all | Fixed, 2 tests |
 | 4 | Not rated yet | monitor/forms.py | No upper limit on the maximum response time | Limit to 10000 in the form and explain it. Check if a migration is needed and what happens to larger values | Fixed, 4 tests. No migration |
 | 5 | Not rated yet | monitor/checker.py | Valid JSON that is not an object gets an unclear reason | Say that the JSON response must be an object | Fixed, 2 tests |
-| 6 | Not rated yet | monitor/checker.py | A response shorter than its `Content-Length` is not reported as incomplete | Fail with a clear message, but not for responses cut by the app's own size limit | Open |
+| 6 | Not rated yet | monitor/checker.py | A response shorter than its `Content-Length` is not reported as incomplete | Fail with a clear message, but not for responses cut by the app's own size limit | Fixed, 2 tests |
 | 7 | Not rated yet | monitor/checker.py | A compressed response gives a misleading "not valid JSON" | Report that the encoding is unsupported | Open |
 
 ### Found earlier, from the design document
