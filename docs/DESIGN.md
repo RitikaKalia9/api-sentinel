@@ -75,6 +75,7 @@ As a user, I can see why a check failed. The reason is saved in run history.
 | Too slow | Too slow: limit 2000 ms, took 2500 ms |
 | Field missing | Missing field: id |
 | Not JSON, but a field is required | Response is not valid JSON |
+| Over 1,000,000 bytes, and a field is required (added later) | Response is too large |
 | Bad URL | Invalid URL |
 | No answer in time | Request timed out |
 | Server cannot be reached | Could not reach the server |

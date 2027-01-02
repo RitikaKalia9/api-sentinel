@@ -8,7 +8,8 @@ A Django web app that checks API endpoints and shows which ones fail, and why.
   from one IP address, or 20 from one IP address over all usernames (also on
   `/admin/`)
 - Add, edit and delete endpoints
-- Expected status code, maximum response time and required JSON field
+- Expected status code, maximum response time and required JSON field. A
+  required field can only be checked in a response of up to 1,000,000 bytes.
 - Run a check, see pass or fail with the reason, and view run history
 - Response time chart of the last 100 runs (inline SVG). Failed runs are red
   with a cross, also when there was no response.

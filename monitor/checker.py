@@ -82,7 +82,8 @@ def _get_once(url, deadline, expected_status):
             location = response.getheader("Location")
         body = b""
         if not location:
-            body = response.read(MAX_BODY_BYTES)
+            # One byte more than the limit shows that the body is too large.
+            body = response.read(MAX_BODY_BYTES + 1)
         if time.monotonic() >= deadline:
             raise CheckError(TIMED_OUT)
         return response.status, location, body
@@ -115,6 +116,8 @@ def judge(endpoint, status, elapsed_ms, body):
     if elapsed_ms > endpoint.max_response_ms:
         return f"Too slow: limit {endpoint.max_response_ms} ms, took {elapsed_ms} ms"
     if endpoint.required_field:
+        if len(body) > MAX_BODY_BYTES:
+            return "Response is too large"
         try:
             data = json.loads(body)
         except (ValueError, RecursionError):

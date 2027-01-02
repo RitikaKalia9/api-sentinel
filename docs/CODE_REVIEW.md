@@ -16,3 +16,4 @@ review did not rate how serious they are.
 | Seriousness | File | What is wrong | Suggested fix | What I decided |
 |---|---|---|---|---|
 | Not rated | monitor/checker.py | An expected redirect status could never pass, because the redirect was followed | Judge that reply instead of following it | Fix. Done with 3 tests |
+| Not rated | monitor/checker.py | A JSON body over the size limit was cut off and reported as "not valid JSON" | Show "Response is too large" when a required field is set | Fix. Done with 3 tests |

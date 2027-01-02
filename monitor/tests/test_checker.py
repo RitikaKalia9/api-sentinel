@@ -108,6 +108,20 @@ class CheckerTests(TestCase):
         result = self.check("/moved", expected_status=307)
         self.assertEqual(result.failure_reason, safety.NOT_ALLOWED)
 
+    def test_too_large_response_has_a_clear_reason(self):
+        # /ok sends 9 bytes: {"id": 1}
+        with patch.object(checker, "MAX_BODY_BYTES", 8):
+            result = self.check("/ok", required_field="id")
+        self.assertEqual(result.failure_reason, "Response is too large")
+
+    def test_response_of_exactly_the_limit_is_read(self):
+        with patch.object(checker, "MAX_BODY_BYTES", 9):
+            self.assertTrue(self.check("/ok", required_field="id").passed)
+
+    def test_size_does_not_matter_without_a_required_field(self):
+        with patch.object(checker, "MAX_BODY_BYTES", 8):
+            self.assertTrue(self.check("/ok").passed)
+
     def test_redirect_loop_stops(self):
         self.assertEqual(self.check("/loop").failure_reason, "Too many redirects")
 
