@@ -1,188 +1,365 @@
 # API Sentinel - Requirements and Design
 
-Ritika Kalia · started 30 Dec 2026
+Ritika Kalia. Requirements and first design written 29-30 December 2026, before
+coding. Checked against the code on 2 January 2027.
 
-## Introduction
+**Added later** marks anything decided after the first version of the code
+(30 December 2026).
+
+## 1. Introduction
 
 API Sentinel is a web app that tests APIs and shows which ones are failing, and why.
 
-**Problem:** an API can stop working, become slow or return wrong data without anyone noticing. Checking each one by hand takes time.
-
-**Goal:** let a user save endpoints, define what a correct response looks like, run checks and see the results in one place.
-
-**Users:**
-
+- **Problem:** an API can stop working, become slow or return wrong data without
+  anyone noticing. Checking each one by hand takes time.
+- **Goal:** save endpoints, say what a correct answer looks like, run checks and
+  see the results in one place.
 - **User:** logs in, manages their own endpoints, runs checks and views results.
-- **Admin:** creates user accounts. There is no public sign-up.
+- **Admin:** creates user accounts in `/admin/`. There is no public sign-up.
 
-## Features and user stories
+## 2. User stories and acceptance criteria
 
-Detailed acceptance criteria are kept in each Jira item.
+The numbers (AS-8 and so on) are Jira items.
 
-| Jira | User story or requirement | Priority |
-| --- | --- | --- |
-| AS-8 | As a user, I can log in and out. | High |
-| AS-9 | As a user, I can add, edit and delete endpoints. | High |
-| AS-10 | As a user, I can set the expected status code, maximum response time and required JSON field. | High |
-| AS-20 | As a user, I can run a check and see pass or fail. | High |
-| AS-11 | As a user, I can see why a check failed. | High |
-| AS-12 | The app blocks local and private addresses, including through redirects. | High |
-| AS-22 | As a user, I can see an endpoint flagged after 3 failures in a row. | High |
-| AS-13 | As a user, I can view run history. | Medium |
-| AS-14 | As a user, I can see failing endpoints on a dashboard. | Medium |
+### AS-8 Log in and out (High)
+As a user, I can log in and out.
+1. A correct username and password opens the dashboard (or the page I asked for).
+2. A wrong username or password shows "Invalid username or password".
+3. Empty fields are not accepted.
+4. Without login, every other page of the app sends me to the login page.
+5. I can log out, and pages then ask for login again.
+6. Passwords are stored hashed, never as plain text.
 
-## Other requirements
+Related tests: `test_views.py`
 
-**Security**
+### AS-9 Manage endpoints (High)
+As a user, I can add, edit and delete endpoints.
+1. I can add an endpoint with a name and a URL. Both are required.
+2. An invalid URL, or one that is not `http` or `https`, shows "Invalid URL".
+3. The list shows each endpoint's health, last check time, response time and
+   failure reason.
+4. I can edit an endpoint and save the changes.
+5. The app asks for confirmation before deleting.
+6. I cannot see, edit or delete another user's endpoints (the app says "Not found").
 
-- Every page except login requires the user to be logged in.
-- Passwords are stored hashed.
-- Users can access only their own endpoints and results.
-- Only public `http` and `https` addresses are checked. Every redirect is checked too, with at most 5 redirects.
-- No passwords or secret keys are stored in the Git repository.
-- After 5 wrong passwords for one username from one IP address, login is blocked for 15 minutes. This also covers the admin login page.
+Related tests: `test_views.py`
 
-**Error handling**
+### AS-10 Set the expected result (High)
+As a user, I can say what a correct answer looks like.
+1. I can set the expected status code (default 200, from 100 to 599).
+2. I can set the maximum response time in milliseconds (default 2000, above 0).
+3. I can set a required JSON field (optional). It must be at the top level.
+4. Saved values are shown again when I edit the endpoint.
 
-| Case | What the user sees |
-| --- | --- |
-| Invalid URL | Invalid URL |
-| No reply within 10 seconds | Request timed out |
+Related tests: `test_views.py`, `test_checker.py`
+
+### AS-20 Run a check (High)
+As a user, I can run a check and see pass or fail.
+1. I can click Run on my own endpoint. The app sends a GET request to the URL.
+2. It passes only if the status code matches, the time is within the limit and
+   the required field (if set) is there.
+3. The result shows pass or fail, and is saved with status code, response time
+   and date and time.
+4. Connecting and reading, including redirects, have a limit of 10 seconds in total.
+
+Related tests: `test_checker.py`
+
+### AS-11 See why a check failed (High)
+As a user, I can see why a check failed. The reason is saved in run history.
+
+| When | Message |
+|---|---|
+| Wrong status code | Expected status 200, got 500 |
+| Too slow | Too slow: limit 2000 ms, took 2500 ms |
+| Field missing | Missing field: id |
+| Not JSON, but a field is required | Response is not valid JSON |
+| Bad URL | Invalid URL |
+| No answer in time | Request timed out |
 | Server cannot be reached | Could not reach the server |
-| Not JSON when a JSON field is required | Response is not valid JSON |
+| More than 5 redirects | Too many redirects |
 | Local or private address | This address is not allowed |
 
-The app must not crash or show a code error page in any of these cases.
+In these cases the app shows the message, not a code error page.
 
-**Technology:** Python, Django, HTML, CSS, JavaScript and a database, chosen at the design stage.
+Related tests: `test_checker.py`, `test_safety.py`
 
-**Data:** only sample data is used.
+### AS-12 Block local and private addresses (High)
+1. Only `http` and `https` URLs are allowed, without a username in the address.
+2. localhost, private, link-local and other non-public addresses are blocked,
+   both IPv4 and IPv6.
+3. The app checks the IP addresses behind a domain name. All must be public.
+4. Every redirect is checked the same way, and at most 5 are followed.
+5. The app connects only to the IP address it has checked.
+6. A blocked check shows "This address is not allowed", and no request is sent
+   to that address.
 
-## Scope and deliverables
+Related tests: `test_safety.py`, `test_checker.py`
 
-**Optional, only if time remains:** scheduled checks (AS-25).
+### AS-22 Flag repeated failures (High)
+1. The app counts failures in a row for each endpoint.
+2. After 3 in a row the endpoint is shown as Flagged. 1 or 2 do not flag it.
+3. A pass sets the count to 0 and removes the flag.
+4. Changing anything except the name also resets the count and flag.
 
-**Not included:**
+Related tests: `test_checker.py`
 
-- Public sign-up
-- Request methods other than GET, request headers, request bodies and matching a specific JSON value
+### AS-13 Run history (Medium)
+1. I can see the newest 100 checks of each of my endpoints, newest first.
+2. Each row shows date and time, result, status code, time and reason.
+3. History stays after logout.
+4. I cannot see another user's history.
+5. Deleting an endpoint also deletes its history.
 
-**Deliverables:**
+Related tests: `test_views.py`
 
-- Requirements and design document
-- Project board
-- Git repository with README
-- Code review report (AI and own review)
-- Deployed app
-- AI usage log
-- Test results
-- 15-minute demo with a live code change
+### AS-14 Dashboard (Medium)
+1. It shows the total, passing, failing, flagged and not checked counts.
+2. A flagged endpoint also counts as failing.
+3. It lists failing endpoints, flagged first, with reason and check time.
+4. If nothing is failing, it says "Nothing is failing."
+5. I see only my own data.
 
-## Screen layouts
+Related tests: `test_views.py`
 
-**1. Login**
+### Added later (2 January 2027)
+These criteria were written after the code, from what it does.
 
+**AS-27 Uptime and average time**
+1. The list shows uptime % (1 decimal) and average response time for each
+   endpoint, from its newest 100 runs.
+2. Uptime is the share of runs that passed.
+3. Runs with no response count against uptime and are left out of the average.
+4. With no runs, both show "-".
+
+Related tests: `test_stats.py`
+
+**AS-28 Response time chart**
+1. The history page draws the newest 100 runs as inline SVG, oldest on the left.
+2. Passed runs are green. Failed runs are red with a cross.
+3. A run with no response shows only the cross.
+4. Pointing at a bar shows its time, duration and result.
+
+Related tests: `test_chart.py`
+
+**AS-29 Run all**
+1. Run all checks my endpoints one request at a time and shows progress.
+2. One failed request does not stop the others.
+3. When all are done the page reloads. If a request could not run, the page
+   asks me to reload it.
+4. It needs JavaScript, and the page must stay open until it finishes.
+
+Related tests: `test_run_all.py` (server side; the JavaScript has no automated test)
+
+**AS-30 Limit failed logins**
+1. After 5 wrong passwords for one username from one IP address, login is
+   refused for 15 minutes, even with the right password.
+2. Capital letters in the username do not give extra tries.
+3. A successful login clears the count. The count also starts again after
+   15 minutes without a failure.
+4. The limit covers `/login/` and `/admin/`.
+
+Related tests: `test_lockout.py`
+
+### Other requirements
+- **Security:** no passwords or secret keys in the Git repository.
+- **Data:** only sample data is used.
+- **Added later:** it must run on a host with PostgreSQL (AS-26), and the tests
+  run on every push (AS-31).
+
+### Not included
+Public sign-up; request methods other than GET; request headers and bodies;
+matching a JSON value; scheduled checks (AS-25, optional, not built).
+
+## 3. Screen layouts
+
+The names and numbers below are sample data. Every page after login has the
+menu: **Dashboard | Endpoints | Log out**.
+
+**Login** (`/login/`)
 ```
+Log in
 Username  [______________]
 Password  [______________]
 [ Log in ]
-Error message appears here
 ```
+An error appears in the form: wrong password, or too many failed logins
+(added later).
 
-**2. Dashboard**
-
+**Dashboard** (`/`)
 ```
-Dashboard | Endpoints | Log out
-Total 4   Passing 2   Failing 1   Not checked 1
-Flagged 1 (included in Failing)
+Total 4   Passing 2   Failing 1   Flagged 1   Not checked 1
 
 Failing endpoints
-Orders API (Flagged)   Request timed out   10:05
+Name        Health    Reason              Last checked
+Orders API  Flagged   Request timed out   30 Dec, 10:05
 ```
 
-**3. Endpoint list**
-
+**Endpoint list** (`/endpoints/`). Uptime, Avg time and Run all were added later.
 ```
-Dashboard | Endpoints | Log out
-[ Add endpoint ]
-Name        Health   Last checked  Time    Reason             Actions
-Users API   Passing  09:50         340 ms  -                  Run Edit Delete History
-Orders API  Flagged  10:05         10 s    Request timed out  Run Edit Delete History
+[ Add endpoint ] [ Run all ]  Checking 1 of 2...
+Name and URL  Health   Last checked   Time    Uptime  Avg time  Reason             Actions
+Users API     Passing  30 Dec, 09:50  340 ms  100%    340 ms    -                  Run Edit Delete History
+Orders API    Flagged  30 Dec, 10:05  -       40%     575 ms    Request timed out  Run Edit Delete History
 ```
 
-Each row also shows **Uptime** and **Avg time**, worked out from the endpoint’s last 100 runs. Uptime is the share of runs that passed. Runs with no response count against uptime and are left out of the average.
-
-A **Run all** button checks the endpoints one at a time. JavaScript sends one request per endpoint and waits for the answer before sending the next, so a slow API does not make one long request time out. The page shows progress, then reloads. The page must stay open until it finishes.
-
-**4. Add or edit endpoint**
-
+**Add or edit endpoint** (`/endpoints/add/`, `/endpoints/<id>/edit/`)
 ```
-Name                      [______________]
-URL                       [______________]
-Expected status code      [ 200 ]
-Max response time (ms)    [ 2000 ]
-Required JSON field       [______________] (optional)
-[ Save ]  [ Cancel ]
+Add endpoint
+Name                     [______________]
+URL                      [______________]
+Expected status code     [ 200 ]
+Max response time (ms)   [ 2000 ]
+Required JSON field      [______________] (optional)
+[ Save ]  Cancel
 ```
 
-**5. Run history**
-
+**Delete confirmation** (`/endpoints/<id>/delete/`)
 ```
-Orders API
-Date and time   Result  Status  Time    Reason
-30 Dec, 10:05   Fail    -       10 s    Request timed out
-30 Dec, 09:50   Pass    200     340 ms  -
+Delete Orders API?
+Its run history will also be deleted.
+[ Yes, delete ]  Cancel
 ```
 
-Above the table, a **response time chart** (inline SVG) shows the last 100 runs, oldest on the left. Passed runs are green bars. Failed runs are red with a cross, and a run with no response shows only the cross.
+**Run history** (`/endpoints/<id>/history/`). The chart was added later.
+```
+Run history: Orders API
+[ Run check ]
+Response time     Green: passed. Red with x: failed. Tallest bar: 900 ms.
+   x
+   #     #     x
+   #     #     #
+(oldest on the left, newest on the right)
 
-## Data model
+Date and time          Result  Status  Time    Reason
+30 Dec 2026, 10:05:00  Fail    -       -       Request timed out
+30 Dec 2026, 09:50:00  Pass    200     340 ms  -
+```
 
-One user has many endpoints, and one endpoint has many check results.
+**Admin** (`/admin/`): Django's built-in pages, used to create users.
 
-**User** is Django’s built-in user table. Django stores passwords hashed.
+## 4. Data model
+
+```mermaid
+erDiagram
+    USER ||--o{ ENDPOINT : owns
+    ENDPOINT ||--o{ CHECKRESULT : has
+```
+
+`LoginAttempt` is not linked to `User`: a failed login may use a name that
+does not exist.
+
+**User**: Django's built-in table (username, hashed password and so on).
 
 **Endpoint**
 
-| Field | Type | Notes |
-| --- | --- | --- |
+| Field | Type | Rules |
+|---|---|---|
 | id | Number | Primary key |
-| owner | Link to User | Who the endpoint belongs to |
-| name | Text | Required |
-| url | Text | Required |
-| expected\_status | Number | Default 200, from 100 to 599 |
-| max\_response\_ms | Number | Default 2000, more than 0 |
-| required\_field | Text | Optional |
-| failure\_count | Number | Failures in a row, default 0 |
-| is\_flagged | True or false | True after 3 failures in a row |
-| created\_at | Date and time | Set automatically |
+| owner | Link to User | Deleted with the user |
+| name | Text, up to 100 | Required |
+| url | Text, up to 500 | Required |
+| expected_status | Number | Default 200, 100 to 599 |
+| max_response_ms | Number | Default 2000, at least 1 |
+| required_field | Text, up to 100 | Optional |
+| failure_count | Number | Default 0 |
+| is_flagged | True/false | Default false |
+| created_at | Date and time | Set automatically |
 
 **CheckResult**
 
-| Field | Type | Notes |
-| --- | --- | --- |
+| Field | Type | Rules |
+|---|---|---|
 | id | Number | Primary key |
-| endpoint | Link to Endpoint | Deleted when the endpoint is deleted |
-| checked\_at | Date and time | Set automatically |
-| passed | True or false | Result of the check |
-| status\_code | Number | Empty if there was no response |
-| response\_ms | Number | Empty if there was no response |
-| failure\_reason | Text | Empty if the check passed |
+| endpoint | Link to Endpoint | Deleted with the endpoint |
+| checked_at | Date and time | Set automatically |
+| passed | True/false | |
+| status_code | Number | Empty if there was no response |
+| response_ms | Number | Empty if there was no response |
+| failure_reason | Text, up to 300 | Empty if passed |
 
-**Health** is not stored. It is worked out in this order: Flagged if is\_flagged is true, Not checked if there are no results, otherwise Passing or Failing from the latest result.
+**LoginAttempt** (added later)
 
-**LoginAttempt** stores failed logins: username, IP address, number of failures and time of the last one. There is one row for each username and IP address. A successful login deletes it.
+| Field | Type | Rules |
+|---|---|---|
+| id | Number | Primary key |
+| username | Text, up to 150 | Saved in small letters |
+| ip | Text, up to 45 | One row for each username and IP |
+| failures | Number | Default 0 |
+| last_failure | Date and time | Used for the 15 minute wait |
 
-## Architecture
+Django also makes its own tables for sessions, groups, permissions, content
+types, the admin log and migrations.
+
+**Health** is not stored. It is worked out: Flagged if `is_flagged`, else Not
+checked if there are no results, else Passing or Failing from the latest result.
+
+## 5. Architecture
 
 ```mermaid
-flowchart LR
-    B["Browser<br/>HTML, CSS, JavaScript"] --> P["Django<br/>pages, login, forms, dashboard"]
-    P -->|run check| S["Address safety check<br/>blocks private addresses"]
-    S -->|if allowed| C["Check runner<br/>sends GET, judges result"]
-    C --> A["External API<br/>public address only"]
-    C --> D[("Database<br/>SQLite / PostgreSQL")]
-    P --> D
+flowchart TD
+    B["Browser: HTML, CSS, JavaScript"] --> G["Gunicorn (on Render)"]
+    G --> D["Django: middleware, login, views, templates"]
+    D --> L["lockout.py: login limit"]
+    D -->|run a check| C["checker.py: sends GET, judges result"]
+    C --> S["safety.py: is the address public?"]
+    C -->|only if allowed| A["External API"]
+    D --> DB[("SQLite locally / PostgreSQL on Render")]
+    L --> DB
+    C --> DB
 ```
 
-The check runner saves each result in the database, and the pages show it in the browser. Each redirect goes through the address safety check again, and a blocked address is saved as a failed check. The app uses SQLite on the local computer and PostgreSQL when deployed.
+| File | Job |
+|---|---|
+| `monitor/views.py` | What each page does |
+| `monitor/forms.py` | Checks what the user typed |
+| `monitor/models.py` | Tables, health and uptime |
+| `monitor/safety.py` | Blocks unsafe addresses |
+| `monitor/checker.py` | Sends the request, decides pass or fail |
+| `monitor/lockout.py` | Limits failed logins (added later) |
+| `monitor/chart.py` | Places the chart bars (added later) |
+| `static/app.js` | "Running..." button and Run all |
+
+WhiteNoise serves the CSS and JavaScript. Gunicorn and Render were set up after
+the first version of the code (added later).
+
+## 6. Pages and who can open them
+
+| Address | Method | What it does | Who |
+|---|---|---|---|
+| `/login/` | GET, POST | Log in | Anyone |
+| `/logout/` | POST | Log out | Anyone (used when logged in) |
+| `/` | GET | Dashboard | Logged in, own data |
+| `/endpoints/` | GET | List | Logged in, own data |
+| `/endpoints/add/` | GET, POST | Add | Logged in |
+| `/endpoints/<id>/edit/` | GET, POST | Edit | Owner only |
+| `/endpoints/<id>/delete/` | GET, POST | Confirm, then delete | Owner only |
+| `/endpoints/<id>/run/` | POST | Run a check (page, or JSON for Run all) | Owner only |
+| `/endpoints/<id>/history/` | GET | Chart and history | Owner only |
+| `/admin/` | GET, POST | Manage users | Staff accounts only |
+| `/static/...` | GET | CSS and JavaScript | Anyone |
+
+A logged-out visitor is sent to the login page. A different user gets "Not
+found". Every form sends a CSRF token.
+
+## 7. Decisions
+
+"Other option" is the alternative to compare with. It does not mean every
+option was debated at the time.
+
+| Decision | Other option | Why this one | Trade-off | When |
+|---|---|---|---|---|
+| Django with server-made pages | Separate JavaScript front end | Login, forms and database come built in; less code | Pages reload | Before coding |
+| SQLite locally, PostgreSQL deployed | PostgreSQL in both | Nothing to install locally | The two databases can behave differently | Before coding |
+| GET requests only | All methods, headers, bodies | Fits one week | Many APIs cannot be tested | Before coding |
+| No public sign-up | Sign-up page | Less to secure | Admin must create users | Before coding |
+| Work out health when needed | Store it in the table | It cannot get out of date | Extra database queries | Before coding |
+| Flag after 3 failures in a row | Flag on the first failure | One short problem does not raise a flag | A real fault is flagged later | Before coding |
+| Connect to the checked IP | Check the name, then let the library connect | The name cannot change to a private address in between | More code; only one address is tried | Before coding |
+| Uptime from the last 100 runs | All runs, or last 24 hours | Recent and simple; runs are manual | Not based on time | Added later |
+| Chart as inline SVG made by Django | A chart library | No new library, works without JavaScript | Simple chart, little interaction | Added later |
+| Run all: one request at a time | One long request, or all at once | A slow API does not time out the whole page | Slower; page must stay open | Added later |
+| Login limit in a database table | A new library, or memory | No new library; shared by both server processes and kept after restart | A database write on each failure | Added later |
+| Count by username and IP | Username only | Someone elsewhere cannot lock you out | Many IP addresses get more tries | Added later |
+| Read the IP from `CF-Connecting-IP` on Render | `X-Forwarded-For` | The visitor can forge the start of `X-Forwarded-For` | Depends on Render; found in community projects, not official docs | Added later |
+| Host on Render | Another host, or local only | Runs Django with PostgreSQL on a free plan | App sleeps when idle; free database expires | Added later |
+| GitHub Actions on both databases | Test only on my computer | Finds database differences on every push | Does not stop a bad deploy | Added later |
