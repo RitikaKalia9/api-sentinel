@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Endpoints</h1>
-<p><a class="button" href="{% url 'endpoint_add' %}">Add endpoint</a></p>
+<p><a class="button" href="{% url 'endpoint_add' %}">Add endpoint</a>
+  {% if endpoints %}<button type="button" id="run-all">Run all</button>{% endif %}
+  <span id="run-all-status" aria-live="polite"></span></p>
 {% if endpoints %}
 <table>
   <tr><th>Name</th><th>Health</th><th>Last checked</th><th>Time</th><th>Uptime</th><th>Avg time</th><th>Reason</th><th>Actions</th></tr>

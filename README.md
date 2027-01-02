@@ -9,6 +9,8 @@ A Django web app that checks API endpoints and shows which ones fail, and why.
 - Run a check, see pass or fail with the reason, and view run history
 - Response time chart of the last 100 runs (inline SVG). Failed runs are red
   with a cross, also when there was no response.
+- **Run all** checks your endpoints one request at a time (needs JavaScript).
+  Keep the page open until it finishes.
 - An endpoint is flagged after 3 failures in a row
 - Dashboard
 - Uptime % and average response time for each endpoint, from its last 100 runs.
@@ -47,7 +49,7 @@ These are public test services and can sometimes be slow or down.
 ## Limitations
 - GET requests only; no custom headers or request body
 - The required JSON field must be at the top level
-- Checks run only when you click Run
+- Checks run only when you click Run or Run all
 - Only the newest 100 results are shown
 
 ## Deploy on Render with PostgreSQL
