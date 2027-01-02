@@ -86,6 +86,10 @@ def _get_once(url, deadline, expected_status):
             body = response.read(MAX_BODY_BYTES + 1)
         if time.monotonic() >= deadline:
             raise CheckError(TIMED_OUT)
+        # response.length is how many bytes of Content-Length are still missing.
+        # If we stopped at our own size limit, missing bytes are expected.
+        if not location and response.length and len(body) <= MAX_BODY_BYTES:
+            raise CheckError("Response is incomplete")
         return response.status, location, body
     except (OSError, http.client.HTTPException, ValueError):
         if time.monotonic() >= deadline - 0.05:

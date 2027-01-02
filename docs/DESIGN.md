@@ -81,6 +81,7 @@ As a user, I can see why a check failed. The reason is saved in run history.
 | Over 1,000,000 bytes, and a field is required (added later) | Response is too large |
 | Bad URL | Invalid URL |
 | No answer in time | Request timed out |
+| Reply ends before its `Content-Length` (added later) | Response is incomplete |
 | Server cannot be reached | Could not reach the server |
 | More than 5 redirects | Too many redirects |
 | Local or private address | This address is not allowed |
