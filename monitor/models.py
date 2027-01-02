@@ -3,6 +3,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 FLAG_AFTER = 3  # failures in a row
+STATS_RUNS = 100  # uptime and average use this many latest runs
 
 
 class Endpoint(models.Model):
@@ -39,6 +40,19 @@ class Endpoint(models.Model):
         if latest is None:
             return "Not checked"
         return "Passing" if latest.passed else "Failing"
+
+    def stats(self):
+        """Uptime and average response time of the latest runs, or None."""
+        runs = list(self.results.all()[:STATS_RUNS])
+        if not runs:
+            return None
+        passed = sum(1 for run in runs if run.passed)
+        # Runs with no response (timeout, blocked) have no time to average.
+        times = [run.response_ms for run in runs if run.response_ms is not None]
+        return {
+            "uptime": round(passed * 100 / len(runs), 1),
+            "average_ms": round(sum(times) / len(times)) if times else None,
+        }
 
 
 class CheckResult(models.Model):

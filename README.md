@@ -9,6 +9,9 @@ A Django web app that checks API endpoints and shows which ones fail, and why.
 - Run a check, see pass or fail with the reason, and view run history
 - An endpoint is flagged after 3 failures in a row
 - Dashboard
+- Uptime % and average response time for each endpoint, from its last 100 runs.
+  Uptime is the share of runs that passed. Runs with no response count against
+  uptime and are left out of the average.
 - Blocks local and private addresses, including through redirects
 
 ## Run it on Windows (PowerShell)

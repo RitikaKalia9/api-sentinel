@@ -4,14 +4,16 @@
 <p><a class="button" href="{% url 'endpoint_add' %}">Add endpoint</a></p>
 {% if endpoints %}
 <table>
-  <tr><th>Name</th><th>Health</th><th>Last checked</th><th>Time</th><th>Reason</th><th>Actions</th></tr>
+  <tr><th>Name</th><th>Health</th><th>Last checked</th><th>Time</th><th>Uptime</th><th>Avg time</th><th>Reason</th><th>Actions</th></tr>
   {% for endpoint in endpoints %}
-    {% with result=endpoint.latest_result %}
+    {% with result=endpoint.latest_result stats=endpoint.stats %}
     <tr>
       <td>{{ endpoint.name }}<br><small>{{ endpoint.url }}</small></td>
       <td class="{{ endpoint.health|slugify }}">{{ endpoint.health }}</td>
       <td>{{ result.checked_at|date:"d M, H:i"|default:"-" }}</td>
       <td>{% if result.response_ms is not None %}{{ result.response_ms }} ms{% else %}-{% endif %}</td>
+      <td>{% if stats %}{{ stats.uptime|floatformat:"-1" }}%{% else %}-{% endif %}</td>
+      <td>{% if stats.average_ms is not None %}{{ stats.average_ms }} ms{% else %}-{% endif %}</td>
       <td>{{ result.failure_reason|default:"-" }}</td>
       <td class="actions">
         <form method="post" action="{% url 'endpoint_run' endpoint.pk %}" class="run-form">{% csrf_token %}<button>Run</button></form>
