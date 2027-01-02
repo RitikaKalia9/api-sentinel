@@ -2,6 +2,25 @@
 {% block content %}
 <h1>Run history: {{ endpoint.name }}</h1>
 <form method="post" action="{% url 'endpoint_run' endpoint.pk %}" class="run-form">{% csrf_token %}<button>Run check</button></form>
+{% if chart %}
+<div class="card chart">
+  <h2>Response time</h2>
+  <p><span class="passing">Green: passed.</span> <span class="failing">Red with &times;: failed.</span>
+     {% if chart.highest is not None %}Tallest bar: {{ chart.highest }} ms.{% endif %}</p>
+  <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img"
+       aria-label="Response time of each run, oldest on the left. The table below has the same data.">
+    <line x1="0" y1="{{ chart.height }}" x2="{{ chart.width }}" y2="{{ chart.height }}" />
+    {% for bar in chart.bars %}
+    <g class="{% if bar.passed %}pass{% else %}fail{% endif %}">
+      <title>{{ bar.label }}</title>
+      <rect x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.width }}" height="{{ bar.height }}" />
+      {% if not bar.passed %}<text x="{{ bar.middle }}" y="{{ bar.cross_y }}" text-anchor="middle">&times;</text>{% endif %}
+    </g>
+    {% endfor %}
+  </svg>
+  <small>Oldest on the left, newest on the right. Point at a bar for details.</small>
+</div>
+{% endif %}
 {% if results %}
 <table>
   <tr><th>Date and time</th><th>Result</th><th>Status</th><th>Time</th><th>Reason</th></tr>

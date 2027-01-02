@@ -7,6 +7,8 @@ A Django web app that checks API endpoints and shows which ones fail, and why.
 - Add, edit and delete endpoints
 - Expected status code, maximum response time and required JSON field
 - Run a check, see pass or fail with the reason, and view run history
+- Response time chart of the last 100 runs (inline SVG). Failed runs are red
+  with a cross, also when there was no response.
 - An endpoint is flagged after 3 failures in a row
 - Dashboard
 - Uptime % and average response time for each endpoint, from its last 100 runs.

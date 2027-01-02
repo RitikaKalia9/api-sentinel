@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from .chart import build_chart
 from .checker import run_check
 from .forms import EndpointForm
 from .models import Endpoint
@@ -88,4 +89,5 @@ def endpoint_run(request, pk):
 def endpoint_history(request, pk):
     endpoint = own_endpoint(request, pk)
     results = endpoint.results.all()[:100]
-    return render(request, "monitor/history.html", {"endpoint": endpoint, "results": results})
+    context = {"endpoint": endpoint, "results": results, "chart": build_chart(results)}
+    return render(request, "monitor/history.html", context)
