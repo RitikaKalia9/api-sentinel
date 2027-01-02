@@ -132,7 +132,7 @@ Related tests: `test_views.py`
 ### Added later (2 January 2027)
 These criteria were written after the code, from what it does.
 
-**AS-27 Uptime and average time**
+#### AS-27 Uptime and average time
 1. The list shows uptime % (1 decimal) and average response time for each
    endpoint, from its newest 100 runs.
 2. Uptime is the share of runs that passed.
@@ -141,7 +141,7 @@ These criteria were written after the code, from what it does.
 
 Related tests: `test_stats.py`
 
-**AS-28 Response time chart**
+#### AS-28 Response time chart
 1. The history page draws the newest 100 runs as inline SVG, oldest on the left.
 2. Passed runs are green. Failed runs are red with a cross.
 3. A run with no response shows only the cross.
@@ -149,7 +149,7 @@ Related tests: `test_stats.py`
 
 Related tests: `test_chart.py`
 
-**AS-29 Run all**
+#### AS-29 Run all
 1. Run all checks my endpoints one request at a time and shows progress.
 2. One failed request does not stop the others.
 3. When all are done the page reloads. If a request could not run, the page
@@ -160,7 +160,7 @@ Related tests: `test_chart.py`
 
 Related tests: `test_run_all.py` (server side; the JavaScript has no automated test)
 
-**AS-30 Limit failed logins**
+#### AS-30 Limit failed logins
 1. After 5 wrong passwords for one username from one IP address, login is
    refused for 15 minutes, even with the right password.
 2. After 20 wrong passwords from one IP address, over all usernames, every login
@@ -188,7 +188,9 @@ matching a JSON value; scheduled checks (AS-25, optional, not built).
 The names and numbers below are sample data. Every page after login has the
 menu: **Dashboard | Endpoints | Log out**.
 
-**Login** (`/login/`)
+### Login
+
+Address: `/login/`.
 ```
 Log in
 Username  [______________]
@@ -198,7 +200,9 @@ Password  [______________]
 An error appears in the form: wrong password, or too many failed logins
 (added later).
 
-**Dashboard** (`/`)
+### Dashboard
+
+Address: `/`.
 ```
 Total 4   Passing 2   Failing 1   Flagged 1   Not checked 1
 
@@ -207,7 +211,9 @@ Name        Health    Reason              Last checked
 Orders API  Flagged   Request timed out   30 Dec, 10:05
 ```
 
-**Endpoint list** (`/endpoints/`). Uptime, Avg time and Run all were added later.
+### Endpoint list
+
+Address: `/endpoints/`. Uptime, Avg time and Run all were added later.
 ```
 [ Add endpoint ] [ Run all ]  Checking 1 of 2...
 Name and URL  Health   Last checked   Time    Uptime  Avg time  Reason             Actions
@@ -215,7 +221,9 @@ Users API     Passing  30 Dec, 09:50  340 ms  100%    340 ms    -               
 Orders API    Flagged  30 Dec, 10:05  -       40%     575 ms    Request timed out  Run Edit Delete History
 ```
 
-**Add or edit endpoint** (`/endpoints/add/`, `/endpoints/<id>/edit/`)
+### Add or edit endpoint
+
+Address: `/endpoints/add/`, `/endpoints/<id>/edit/`.
 ```
 Add endpoint
 Name                     [______________]
@@ -226,14 +234,18 @@ Required JSON field      [______________] (optional)
 [ Save ]  Cancel
 ```
 
-**Delete confirmation** (`/endpoints/<id>/delete/`)
+### Delete confirmation
+
+Address: `/endpoints/<id>/delete/`.
 ```
 Delete Orders API?
 Its run history will also be deleted.
 [ Yes, delete ]  Cancel
 ```
 
-**Run history** (`/endpoints/<id>/history/`). The chart was added later.
+### Run history
+
+Address: `/endpoints/<id>/history/`. The chart was added later.
 ```
 Run history: Orders API
 [ Run check ]
@@ -248,7 +260,9 @@ Date and time          Result  Status  Time    Reason
 30 Dec 2026, 09:50:00  Pass    200     340 ms  -
 ```
 
-**Admin** (`/admin/`): Django's built-in pages, used to create users.
+### Admin
+
+Address: `/admin/`. Django's built-in pages, used to create users.
 
 ## 4. Data model
 
@@ -261,9 +275,11 @@ erDiagram
 `LoginAttempt` is not linked to `User`: a failed login may use a name that
 does not exist.
 
-**User**: Django's built-in table (username, hashed password and so on).
+### User
 
-**Endpoint**
+Django's built-in table (username, hashed password and so on).
+
+### Endpoint
 
 | Field | Type | Rules |
 |---|---|---|
@@ -278,7 +294,7 @@ does not exist.
 | is_flagged | True/false | Default false |
 | created_at | Date and time | Set automatically |
 
-**CheckResult**
+### CheckResult
 
 | Field | Type | Rules |
 |---|---|---|
@@ -290,7 +306,9 @@ does not exist.
 | response_ms | Number | Empty if there was no response |
 | failure_reason | Text, up to 300 | Empty if passed |
 
-**LoginAttempt** (added later)
+### LoginAttempt
+
+Added later.
 
 | Field | Type | Rules |
 |---|---|---|
