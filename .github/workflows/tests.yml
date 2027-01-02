@@ -1,0 +1,43 @@
+name: Tests
+
+# Run on every push, to any branch.
+on: push
+
+# The workflow only needs to read the code.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    # A temporary PostgreSQL server that is thrown away after the run.
+    # "trust" means no password, so there is no secret to store.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DJANGO_DEBUG: "True"
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+      - run: pip install -r requirements.txt
+      - name: Test with SQLite (like local)
+        run: python manage.py test
+      - name: Test with PostgreSQL (like deployed)
+        run: python manage.py test
+        env:
+          DATABASE_URL: postgres://postgres@localhost:5432/postgres
