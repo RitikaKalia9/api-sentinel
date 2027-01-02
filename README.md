@@ -45,7 +45,39 @@ These are public test services and can sometimes be slow or down.
 - Checks run only when you click Run
 - Only the newest 100 results are shown
 
-## Deployment
-Set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` and `DATABASE_URL` on the host.
-Build: `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate`
-Start: `gunicorn sentinel.wsgi`
+## Deploy on Render with PostgreSQL
+
+1. **Database:** New > Postgres, Free plan. Copy its **Internal Database URL**.
+2. **Web app:** New > Web Service, pick this repository and the `main` branch.
+   Use the **same region** as the database.
+3. **Build Command**
+
+       pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && (python manage.py createsuperuser --noinput || true)
+
+4. **Start Command** (settings come from `gunicorn.conf.py`)
+
+       gunicorn sentinel.wsgi
+
+5. **Environment variables.** Enter them in Render only, never in Git.
+
+   | Key | Value |
+   |---|---|
+   | `DJANGO_SECRET_KEY` | Use Render's **Generate** button |
+   | `DJANGO_ALLOWED_HOSTS` | Your host name without `https://`, such as `your-app.onrender.com` |
+   | `DATABASE_URL` | The Internal Database URL |
+   | `DJANGO_SUPERUSER_USERNAME` | Your login name |
+   | `DJANGO_SUPERUSER_PASSWORD` | A long, new password |
+   | `DJANGO_SUPERUSER_EMAIL` | Your email |
+
+   Do not set `DJANGO_DEBUG`.
+
+6. Create the service, wait for **Live**, then log in.
+
+**About the login:** `createsuperuser` creates it on the first build. On later
+builds the user already exists, and `|| true` lets the build continue. This also
+hides other errors from that one command, so if you cannot log in, read the build
+log. Changing `DJANGO_SUPERUSER_PASSWORD` later does **not** change the password;
+use `/admin/`.
+
+**Free plan limits:** the app sleeps when idle and takes about a minute to wake,
+and a free database expires 30 days after it is created.
