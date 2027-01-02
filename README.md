@@ -20,6 +20,8 @@ A Django web app that checks API endpoints and shows which ones fail, and why.
   Uptime is the share of runs that passed. Runs with no response count against
   uptime and are left out of the average.
 - Blocks local and private addresses, including through redirects
+- Redirects are followed (up to 5). If the expected status is a redirect code
+  (301, 302, 303, 307, 308), a reply with that code is judged and not followed.
 
 ## Documents
 - [Requirements and design](docs/DESIGN.md)

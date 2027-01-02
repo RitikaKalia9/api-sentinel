@@ -61,6 +61,8 @@ As a user, I can run a check and see pass or fail.
 3. The result shows pass or fail, and is saved with status code, response time
    and date and time.
 4. Connecting and reading, including redirects, have a limit of 10 seconds in total.
+5. If the expected status is 301, 302, 303, 307 or 308, the first reply with
+   that code is judged and not followed (added later).
 
 Related tests: `test_checker.py`
 

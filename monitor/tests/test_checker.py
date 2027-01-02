@@ -19,6 +19,8 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(1.5)
         if self.path == "/to-private":
             return self._send(302, b"", {"Location": "http://192.168.0.1/"})
+        if self.path == "/moved":
+            return self._send(301, b'{"id": 1}', {"Location": "/to-private"})
         if self.path == "/loop":
             return self._send(302, b"", {"Location": "/loop"})
         if self.path == "/text":
@@ -88,6 +90,23 @@ class CheckerTests(TestCase):
 
     def test_redirect_to_private_address_is_blocked(self):
         self.assertEqual(self.check("/to-private").failure_reason, safety.NOT_ALLOWED)
+
+    def test_expected_redirect_is_judged_not_followed(self):
+        # /to-private redirects to a private address. It must not be followed.
+        result = self.check("/to-private", expected_status=302)
+        self.assertEqual((result.passed, result.status_code), (True, 302))
+
+    def test_body_of_an_expected_redirect_is_checked(self):
+        result = self.check("/moved", expected_status=301, required_field="id")
+        self.assertEqual(result.failure_reason, "")
+
+    def test_other_redirect_codes_are_still_followed_and_checked(self):
+        # Expected 302, but the first reply is 301, so it is followed to /to-private.
+        # That reply is the 302, so it is judged there.
+        self.assertEqual(self.check("/moved", expected_status=302).status_code, 302)
+        # Expected 307 never appears, so the private address is reached and blocked.
+        result = self.check("/moved", expected_status=307)
+        self.assertEqual(result.failure_reason, safety.NOT_ALLOWED)
 
     def test_redirect_loop_stops(self):
         self.assertEqual(self.check("/loop").failure_reason, "Too many redirects")
