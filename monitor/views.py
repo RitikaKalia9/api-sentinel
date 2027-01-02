@@ -2,6 +2,7 @@ from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -75,6 +76,9 @@ def endpoint_delete(request, pk):
 @require_POST
 def endpoint_run(request, pk):
     result = run_check(own_endpoint(request, pk))
+    # "Run all" asks for JSON. The normal Run button gets a page.
+    if request.headers.get("Accept") == "application/json":
+        return JsonResponse({"passed": result.passed, "reason": result.failure_reason})
     if result.passed:
         messages.success(
             request,
