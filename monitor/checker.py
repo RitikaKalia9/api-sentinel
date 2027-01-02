@@ -54,7 +54,7 @@ def _cut(sock):
 
 
 def _get_once(url, deadline, expected_status):
-    """One GET request. Returns (status, location, body).
+    """One GET request. Returns (status, location, body, encoding).
 
     location is set only when the redirect has to be followed.
     """
@@ -90,7 +90,8 @@ def _get_once(url, deadline, expected_status):
         # If we stopped at our own size limit, missing bytes are expected.
         if not location and response.length and len(body) <= MAX_BODY_BYTES:
             raise CheckError("Response is incomplete")
-        return response.status, location, body
+        encoding = (response.getheader("Content-Encoding") or "identity").strip().lower()
+        return response.status, location, body, encoding
     except (OSError, http.client.HTTPException, ValueError):
         if time.monotonic() >= deadline - 0.05:
             raise CheckError(TIMED_OUT)
@@ -102,24 +103,26 @@ def _get_once(url, deadline, expected_status):
 
 
 def fetch(url, expected_status):
-    """GET a URL, checking every redirect that is followed. Returns (status, body)."""
+    """GET a URL, checking every redirect that is followed. Returns (status, body, encoding)."""
     deadline = time.monotonic() + TIMEOUT_SECONDS
     for _ in range(MAX_REDIRECTS + 1):
-        status, location, body = _get_once(url, deadline, expected_status)
+        status, location, body, encoding = _get_once(url, deadline, expected_status)
         if location:
             url = urljoin(url, location)
             continue
-        return status, body
+        return status, body, encoding
     raise CheckError("Too many redirects")
 
 
-def judge(endpoint, status, elapsed_ms, body):
+def judge(endpoint, status, elapsed_ms, body, encoding):
     """Return the failure reason, or an empty string if the check passed."""
     if status != endpoint.expected_status:
         return f"Expected status {endpoint.expected_status}, got {status}"
     if elapsed_ms > endpoint.max_response_ms:
         return f"Too slow: limit {endpoint.max_response_ms} ms, took {elapsed_ms} ms"
     if endpoint.required_field:
+        if encoding != "identity":  # compressed: we do not unpack it
+            return f"Unsupported content encoding: {encoding[:50]}"
         if len(body) > MAX_BODY_BYTES:
             return "Response is too large"
         try:
@@ -141,9 +144,9 @@ def run_check(endpoint):
     status = elapsed_ms = None
     start = time.monotonic()
     try:
-        status, body = fetch(endpoint.url, endpoint.expected_status)
+        status, body, encoding = fetch(endpoint.url, endpoint.expected_status)
         elapsed_ms = round((time.monotonic() - start) * 1000)
-        reason = judge(endpoint, status, elapsed_ms, body)
+        reason = judge(endpoint, status, elapsed_ms, body, encoding)
     except safety.UnsafeURL as error:
         reason = str(error)
     except CheckError as error:
