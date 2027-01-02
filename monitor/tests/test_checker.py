@@ -1,3 +1,4 @@
+import gzip
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -36,6 +37,10 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b'{"id": 1}')
             return
+        if self.path == "/gzip":
+            return self._send(200, gzip.compress(b'{"id": 1}'), {"Content-Encoding": "gzip"})
+        if self.path == "/identity":
+            return self._send(200, b'{"id": 1}', {"Content-Encoding": "identity"})
         if self.path == "/error":
             return self._send(500, b"{}")
         self._send(200, b'{"id": 1}')
@@ -154,6 +159,16 @@ class CheckerTests(TestCase):
             self.assertTrue(self.check("/ok").passed)
             result = self.check("/ok", required_field="id")
         self.assertEqual(result.failure_reason, "Response is too large")
+
+    def test_compressed_response_says_the_encoding_is_unsupported(self):
+        result = self.check("/gzip", required_field="id")
+        self.assertEqual(result.failure_reason, "Unsupported content encoding: gzip")
+
+    def test_identity_encoding_is_normal(self):
+        self.assertTrue(self.check("/identity", required_field="id").passed)
+
+    def test_encoding_does_not_matter_without_a_required_field(self):
+        self.assertTrue(self.check("/gzip").passed)
 
     def test_redirect_loop_stops(self):
         self.assertEqual(self.check("/loop").failure_reason, "Too many redirects")

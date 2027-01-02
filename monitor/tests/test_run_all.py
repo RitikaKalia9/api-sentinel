@@ -50,7 +50,7 @@ class DeletedWhileRunningTests(TestCase):
     def run_and_delete(self, **headers):
         def delete_then_answer(url, expected_status):
             self.endpoint.delete()  # as if deleted in another tab
-            return 200, b"{}"
+            return 200, b"{}", "identity"
 
         with patch("monitor.checker.fetch", delete_then_answer):
             return self.client.post(reverse("endpoint_run", args=[self.pk]), headers=headers)
