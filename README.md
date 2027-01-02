@@ -36,6 +36,9 @@ Open http://127.0.0.1:8000. To add more users, use http://127.0.0.1:8000/admin.
 
     venv\Scripts\python manage.py test
 
+GitHub Actions (`.github/workflows/tests.yml`) also runs the tests on every
+push, once with SQLite and once with PostgreSQL. See the **Actions** tab.
+
 ## Sample data to try
 
 | URL | Settings | Expected result |
