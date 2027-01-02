@@ -20,6 +20,12 @@ A Django web app that checks API endpoints and shows which ones fail, and why.
   uptime and are left out of the average.
 - Blocks local and private addresses, including through redirects
 
+## Documents
+- [Requirements and design](docs/DESIGN.md)
+- [Code review report](docs/CODE_REVIEW.md)
+- [AI usage log](docs/AI_USAGE_LOG.md)
+- [Test results](docs/test_results.txt)
+
 ## Run it on Windows (PowerShell)
 Open PowerShell inside this folder (the one with `manage.py`).
 

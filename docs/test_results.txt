@@ -1,5 +1,9 @@
-Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
-Found 17 test(s).
+Test results, 02 Jan 2027, commit 7a9285c on main.
+Run in Claude's Linux workspace with SQLite: python manage.py test -v 2
+GitHub Actions runs the same tests with SQLite and PostgreSQL 16.
+
+Found 40 test(s).
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
 Operations to perform:
   Synchronize unmigrated apps: messages, staticfiles
   Apply all migrations: admin, auth, contenttypes, monitor, sessions
@@ -25,16 +29,40 @@ Running migrations:
   Applying auth.0011_update_proxy_permissions... OK
   Applying auth.0012_alter_user_first_name_max_length... OK
   Applying monitor.0001_initial... OK
-  Applying sessions.0001_initial...test_failure_reasons (monitor.tests.test_checker.CheckerTests.test_failure_reasons) ... ok
+  Applying monitor.0002_loginattempt... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+test_failed_run_without_response_is_still_marked (monitor.tests.test_chart.ChartTests.test_failed_run_without_response_is_still_marked) ... ok
+ok
+test_no_runs_gives_no_chart (monitor.tests.test_chart.ChartTests.test_no_runs_gives_no_chart) ... ok
+test_oldest_is_first_and_tallest_is_the_slowest (monitor.tests.test_chart.ChartTests.test_oldest_is_first_and_tallest_is_the_slowest) ... ok
+test_failure_reasons (monitor.tests.test_checker.CheckerTests.test_failure_reasons) ... ok
 test_flag_after_three_failures_and_reset_on_pass (monitor.tests.test_checker.CheckerTests.test_flag_after_three_failures_and_reset_on_pass) ... ok
 test_pass (monitor.tests.test_checker.CheckerTests.test_pass) ... ok
 test_redirect_loop_stops (monitor.tests.test_checker.CheckerTests.test_redirect_loop_stops) ... ok
 test_redirect_to_private_address_is_blocked (monitor.tests.test_checker.CheckerTests.test_redirect_to_private_address_is_blocked) ... ok
 test_timeout (monitor.tests.test_checker.CheckerTests.test_timeout) ... ok
 test_unreachable_server (monitor.tests.test_checker.CheckerTests.test_unreachable_server) ... ok
-test_add_edit_delete (monitor.tests.test_views.ViewTests.test_add_edit_delete) ... D:\downloads\api-sentinel\api-sentinel\venv\Lib\site-packages\django\core\handlers\base.py:61: UserWarning: No directory at: D:\downloads\api-sentinel\api-sentinel\staticfiles\
-  mw_instance = middleware(adapted_handler)
-ok
+test_form_from_another_site_is_rejected (monitor.tests.test_deploy.BehindHttpsProxyTests.test_form_from_another_site_is_rejected) ... ok
+test_form_from_our_own_site_is_accepted (monitor.tests.test_deploy.BehindHttpsProxyTests.test_form_from_our_own_site_is_accepted) ... ok
+test_admin_login_is_limited_too (monitor.tests.test_lockout.LockoutTests.test_admin_login_is_limited_too) ... ok
+test_another_ip_is_not_locked (monitor.tests.test_lockout.LockoutTests.test_another_ip_is_not_locked) ... ok
+test_changing_capital_letters_does_not_reset_the_count (monitor.tests.test_lockout.LockoutTests.test_changing_capital_letters_does_not_reset_the_count) ... ok
+test_forged_forwarded_header_does_not_reset_the_count (monitor.tests.test_lockout.LockoutTests.test_forged_forwarded_header_does_not_reset_the_count) ... ok
+test_four_failures_still_allow_login (monitor.tests.test_lockout.LockoutTests.test_four_failures_still_allow_login) ... ok
+test_lock_ends_after_15_minutes (monitor.tests.test_lockout.LockoutTests.test_lock_ends_after_15_minutes) ... ok
+test_locked_after_five_even_with_the_right_password (monitor.tests.test_lockout.LockoutTests.test_locked_after_five_even_with_the_right_password) ... ok
+test_uses_the_hosts_ip_header_when_set (monitor.tests.test_lockout.LockoutTests.test_uses_the_hosts_ip_header_when_set) ... ok
+test_button_only_when_there_are_endpoints (monitor.tests.test_run_all.RunAllTests.test_button_only_when_there_are_endpoints) ... ok
+test_json_answer_and_result_saved (monitor.tests.test_run_all.RunAllTests.test_json_answer_and_result_saved) ... ok
+test_logged_out_cannot_run_it (monitor.tests.test_run_all.RunAllTests.test_logged_out_cannot_run_it) ... ok
+test_other_user_cannot_run_it (monitor.tests.test_run_all.RunAllTests.test_other_user_cannot_run_it) ... ok
+test_list_page_shows_the_numbers (monitor.tests.test_stats.StatsTests.test_list_page_shows_the_numbers) ... ok
+test_no_response_at_all (monitor.tests.test_stats.StatsTests.test_no_response_at_all) ... ok
+test_no_runs (monitor.tests.test_stats.StatsTests.test_no_runs) ... ok
+test_only_last_100_runs_count (monitor.tests.test_stats.StatsTests.test_only_last_100_runs_count) ... ok
+test_uptime_and_average (monitor.tests.test_stats.StatsTests.test_uptime_and_average) ... ok
+test_add_edit_delete (monitor.tests.test_views.ViewTests.test_add_edit_delete) ... ok
 test_invalid_url_and_values_rejected (monitor.tests.test_views.ViewTests.test_invalid_url_and_values_rejected) ... ok
 test_login_required (monitor.tests.test_views.ViewTests.test_login_required) ... ok
 test_other_user_cannot_reach_my_endpoint (monitor.tests.test_views.ViewTests.test_other_user_cannot_reach_my_endpoint) ... ok
@@ -46,9 +74,7 @@ test_private_and_local_addresses_are_blocked (monitor.tests.test_safety.SafetyTe
 test_public_address_is_allowed (monitor.tests.test_safety.SafetyTests.test_public_address_is_allowed) ... ok
 
 ----------------------------------------------------------------------
-Ran 17 tests in 13.132s
+Ran 40 tests in 17.176s
 
 OK
-Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
- OK
-System check identified no issues (0 silenced).
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
