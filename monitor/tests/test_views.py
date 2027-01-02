@@ -49,3 +49,33 @@ class ViewTests(TestCase):
         for url in [reverse("dashboard"), reverse("endpoint_list"), reverse("endpoint_add"),
                     reverse("endpoint_history", args=[self.endpoint.pk])]:
             self.assertEqual(self.client.get(url).status_code, 200)
+
+
+class MaxResponseTimeTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("demo", password="sample-pass-123")
+        self.client.force_login(self.user)
+
+    def data(self, max_ms, name="a"):
+        return {"name": name, "url": "https://example.com/", "expected_status": 200,
+                "max_response_ms": max_ms, "required_field": ""}
+
+    def test_10000_is_accepted(self):
+        self.client.post(reverse("endpoint_add"), self.data(10000))
+        self.assertEqual(Endpoint.objects.get().max_response_ms, 10000)
+
+    def test_more_than_10000_is_rejected(self):
+        response = self.client.post(reverse("endpoint_add"), self.data(10001))
+        self.assertContains(response, "cannot be more than 10000")
+        self.assertFalse(Endpoint.objects.exists())
+
+    def test_form_explains_the_limit(self):
+        self.assertContains(self.client.get(reverse("endpoint_add")), "stops after 10 seconds")
+
+    def test_old_larger_value_must_be_lowered_when_editing(self):
+        endpoint = Endpoint.objects.create(
+            owner=self.user, name="old", url="https://example.com/", max_response_ms=20000)
+        edit = reverse("endpoint_edit", args=[endpoint.pk])
+        self.client.post(edit, self.data(20000, name="new"))
+        endpoint.refresh_from_db()
+        self.assertEqual((endpoint.name, endpoint.max_response_ms), ("old", 20000))

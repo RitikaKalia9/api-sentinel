@@ -47,7 +47,9 @@ Related tests: `test_views.py`
 ### AS-10 Set the expected result (High)
 As a user, I can say what a correct answer looks like.
 1. I can set the expected status code (default 200, from 100 to 599).
-2. I can set the maximum response time in milliseconds (default 2000, above 0).
+2. I can set the maximum response time in milliseconds (default 2000, above 0,
+   and up to 10000 in the form; the upper limit was added later). An older,
+   larger value is kept until the endpoint is edited.
 3. I can set a required JSON field (optional). It must be at the top level.
 4. Saved values are shown again when I edit the endpoint.
 
@@ -267,7 +269,7 @@ does not exist.
 | name | Text, up to 100 | Required |
 | url | Text, up to 500 | Required |
 | expected_status | Number | Default 200, 100 to 599 |
-| max_response_ms | Number | Default 2000, at least 1 |
+| max_response_ms | Number | Default 2000, at least 1; the form allows up to 10000 |
 | required_field | Text, up to 100 | Optional |
 | failure_count | Number | Default 0 |
 | is_flagged | True/false | Default false |
