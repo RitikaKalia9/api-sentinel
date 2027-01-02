@@ -150,6 +150,8 @@ Related tests: `test_chart.py`
 3. When all are done the page reloads. If a request could not run, the page
    asks me to reload it.
 4. It needs JavaScript, and the page must stay open until it finishes.
+5. An endpoint deleted during its check is counted as deleted. The normal Run
+   button shows a message on the endpoint list. No result is saved.
 
 Related tests: `test_run_all.py` (server side; the JavaScript has no automated test)
 

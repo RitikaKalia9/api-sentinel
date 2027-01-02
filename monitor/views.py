@@ -77,7 +77,13 @@ def endpoint_delete(request, pk):
 def endpoint_run(request, pk):
     result = run_check(own_endpoint(request, pk))
     # "Run all" asks for JSON. The normal Run button gets a page.
-    if request.headers.get("Accept") == "application/json":
+    wants_json = request.headers.get("Accept") == "application/json"
+    if result is None:  # deleted while the check was running
+        if wants_json:
+            return JsonResponse({"deleted": True})
+        messages.error(request, "That endpoint was deleted while it was being checked.")
+        return redirect("endpoint_list")
+    if wants_json:
         return JsonResponse({"passed": result.passed, "reason": result.failure_reason})
     if result.passed:
         messages.success(

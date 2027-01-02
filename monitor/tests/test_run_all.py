@@ -1,8 +1,10 @@
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from monitor.models import Endpoint
+from monitor.models import CheckResult, Endpoint
 
 
 class RunAllTests(TestCase):
@@ -36,3 +38,29 @@ class RunAllTests(TestCase):
         self.assertContains(self.client.get(reverse("endpoint_list")), 'id="run-all"')
         self.endpoint.delete()
         self.assertNotContains(self.client.get(reverse("endpoint_list")), 'id="run-all"')
+
+
+class DeletedWhileRunningTests(TestCase):
+    def setUp(self):
+        user = User.objects.create_user("demo", password="sample-pass-123")
+        self.endpoint = Endpoint.objects.create(owner=user, name="x", url="https://example.com/")
+        self.pk = self.endpoint.pk  # delete() clears endpoint.pk
+        self.client.force_login(user)
+
+    def run_and_delete(self, **headers):
+        def delete_then_answer(url, expected_status):
+            self.endpoint.delete()  # as if deleted in another tab
+            return 200, b"{}"
+
+        with patch("monitor.checker.fetch", delete_then_answer):
+            return self.client.post(reverse("endpoint_run", args=[self.pk]), headers=headers)
+
+    def test_run_button_goes_to_the_list_with_a_message(self):
+        response = self.run_and_delete()
+        self.assertRedirects(response, reverse("endpoint_list"), fetch_redirect_response=False)
+        self.assertContains(self.client.get(response.url), "deleted while it was being checked")
+        self.assertFalse(CheckResult.objects.exists())
+
+    def test_run_all_gets_an_answer(self):
+        response = self.run_and_delete(Accept="application/json")
+        self.assertEqual(response.json(), {"deleted": True})

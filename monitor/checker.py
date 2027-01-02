@@ -128,7 +128,10 @@ def judge(endpoint, status, elapsed_ms, body):
 
 
 def run_check(endpoint):
-    """Run one check, save the result and update the failure count."""
+    """Run one check, save the result and update the failure count.
+
+    Returns None if the endpoint was deleted while it was being checked.
+    """
     status = elapsed_ms = None
     start = time.monotonic()
     try:
@@ -141,7 +144,9 @@ def run_check(endpoint):
         reason = error.reason
 
     with transaction.atomic():
-        current = Endpoint.objects.select_for_update().get(pk=endpoint.pk)
+        current = Endpoint.objects.select_for_update().filter(pk=endpoint.pk).first()
+        if current is None:
+            return None  # nothing left to save the result to
         current.failure_count = current.failure_count + 1 if reason else 0
         current.is_flagged = current.failure_count >= FLAG_AFTER
         current.save(update_fields=["failure_count", "is_flagged"])

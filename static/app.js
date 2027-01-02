@@ -14,7 +14,7 @@ if (runAll) {
   runAll.addEventListener("click", async function () {
     var forms = document.querySelectorAll("table .run-form");
     var status = document.getElementById("run-all-status");
-    var passed = 0, failed = 0, errors = 0;
+    var passed = 0, failed = 0, deleted = 0, errors = 0;
     document.querySelectorAll("#run-all, table .run-form button").forEach(function (button) {
       button.disabled = true;
     });
@@ -27,12 +27,15 @@ if (runAll) {
           headers: { "Accept": "application/json" }
         });
         var data = await response.json();
-        if (data.passed) { passed++; } else { failed++; }
+        if (data.deleted) { deleted++; }
+        else if (data.passed) { passed++; }
+        else { failed++; }
       } catch (error) {
         errors++; // carry on with the next endpoint
       }
     }
     status.textContent = "Done: " + passed + " passed, " + failed + " failed" +
+      (deleted ? ", " + deleted + " deleted during the run" : "") +
       (errors ? ", " + errors + " could not be run. Reload the page." : ".");
     if (!errors) {
       setTimeout(function () { window.location.reload(); }, 1500);

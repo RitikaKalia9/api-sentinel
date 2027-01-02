@@ -15,6 +15,8 @@ A Django web app that checks API endpoints and shows which ones fail, and why.
   with a cross, also when there was no response.
 - **Run all** checks your endpoints one request at a time (needs JavaScript).
   Keep the page open until it finishes.
+- If an endpoint is deleted while it is being checked, no result is saved and
+  the app says so.
 - An endpoint is flagged after 3 failures in a row
 - Dashboard
 - Uptime % and average response time for each endpoint, from its last 100 runs.

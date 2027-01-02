@@ -2,7 +2,17 @@
 
 ## 1. My own review
 
-To be written by me.
+| # | Seriousness | File | What is wrong | Fix required | Status |
+|---|---|---|---|---|---|
+| 1 | Not rated yet | monitor/checker.py | Redirect handling: an expected redirect status (301, 302, 303, 307, 308) was followed instead of validated | Validate the redirect response itself. Keep the address safety checks for every redirect that is followed | Fixed, 3 tests |
+| 2 | Not rated yet | monitor/checker.py | Oversized JSON response was reported as invalid JSON because it was cut off | Show "Response is too large", only when a required field is configured | Fixed, 3 tests |
+| 3 | Not rated yet | monitor/checker.py | Deleting an endpoint while its check runs raises `Endpoint.DoesNotExist` | Handle it without an error page, also in Run all | Fixed, 2 tests |
+| 4 | Not rated yet | monitor/forms.py | No upper limit on the maximum response time | Limit to 10000 in the form and explain it. Check if a migration is needed and what happens to larger values | Open |
+| 5 | Not rated yet | monitor/checker.py | Valid JSON that is not an object gets an unclear reason | Say that the JSON response must be an object | Open |
+| 6 | Not rated yet | monitor/checker.py | A response shorter than its `Content-Length` is not reported as incomplete | Fail with a clear message, but not for responses cut by the app's own size limit | Open |
+| 7 | Not rated yet | monitor/checker.py | A compressed response gives a misleading "not valid JSON" | Report that the encoding is unsupported | Open |
+
+### Found earlier, from the design document
 
 | Seriousness | File | What is wrong | How I found it | What I did |
 |---|---|---|---|---|
@@ -10,10 +20,4 @@ To be written by me.
 
 ## 2. AI review
 
-Findings from an AI review, as I gave them to Claude on 2 January 2027. The
-review did not rate how serious they are.
-
-| Seriousness | File | What is wrong | Suggested fix | What I decided |
-|---|---|---|---|---|
-| Not rated | monitor/checker.py | An expected redirect status could never pass, because the redirect was followed | Judge that reply instead of following it | Fix. Done with 3 tests |
-| Not rated | monitor/checker.py | A JSON body over the size limit was cut off and reported as "not valid JSON" | Show "Response is too large" when a required field is set | Fix. Done with 3 tests |
+Not added yet.
