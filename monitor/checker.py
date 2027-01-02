@@ -122,7 +122,9 @@ def judge(endpoint, status, elapsed_ms, body):
             data = json.loads(body)
         except (ValueError, RecursionError):
             return "Response is not valid JSON"
-        if not isinstance(data, dict) or endpoint.required_field not in data:
+        if not isinstance(data, dict):  # a list, number or text has no fields
+            return "JSON response must be an object"
+        if endpoint.required_field not in data:
             return f"Missing field: {endpoint.required_field}"
     return ""
 

@@ -25,6 +25,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(302, b"", {"Location": "/loop"})
         if self.path == "/text":
             return self._send(200, b"hello")
+        if self.path == "/list":
+            return self._send(200, b'[{"id": 1}]')
+        if self.path == "/number":
+            return self._send(200, b"5")
         if self.path == "/error":
             return self._send(500, b"{}")
         self._send(200, b'{"id": 1}')
@@ -121,6 +125,15 @@ class CheckerTests(TestCase):
     def test_size_does_not_matter_without_a_required_field(self):
         with patch.object(checker, "MAX_BODY_BYTES", 8):
             self.assertTrue(self.check("/ok").passed)
+
+    def test_json_that_is_not_an_object_says_so(self):
+        for path in ["/list", "/number"]:
+            with self.subTest(path):
+                result = self.check(path, required_field="id")
+                self.assertEqual(result.failure_reason, "JSON response must be an object")
+
+    def test_list_is_fine_without_a_required_field(self):
+        self.assertTrue(self.check("/list").passed)
 
     def test_redirect_loop_stops(self):
         self.assertEqual(self.check("/loop").failure_reason, "Too many redirects")
