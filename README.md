@@ -4,8 +4,9 @@ A Django web app that checks API endpoints and shows which ones fail, and why.
 
 ## Features
 - Login and logout (the admin creates accounts)
-- After 5 wrong passwords for one username from one IP address, login is
-  blocked for 15 minutes (also on `/admin/`)
+- Login is blocked for up to 15 minutes after 5 wrong passwords for one username
+  from one IP address, or 20 from one IP address over all usernames (also on
+  `/admin/`)
 - Add, edit and delete endpoints
 - Expected status code, maximum response time and required JSON field
 - Run a check, see pass or fail with the reason, and view run history

@@ -48,6 +48,30 @@ class LockoutTests(TestCase):
         self.fail(5)
         self.assertEqual(self.login(PASSWORD, REMOTE_ADDR="203.0.113.9").status_code, 302)
 
+    def try_many_names(self, count):
+        for number in range(count):
+            self.login("wrong", username=f"name{number}")
+
+    def test_one_address_trying_many_usernames_is_blocked(self):
+        self.try_many_names(20)
+        self.assertContains(self.login(PASSWORD), LOCKED_MESSAGE)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_19_failures_over_many_usernames_still_allow_login(self):
+        self.try_many_names(19)
+        self.assertEqual(self.login(PASSWORD).status_code, 302)
+
+    def test_many_usernames_do_not_block_another_address(self):
+        self.try_many_names(20)
+        self.assertEqual(self.login(PASSWORD, REMOTE_ADDR="203.0.113.9").status_code, 302)
+
+    def test_address_limit_ends_after_15_minutes(self):
+        self.try_many_names(20)
+        for attempt in LoginAttempt.objects.all():
+            attempt.last_failure -= timedelta(minutes=16)
+            attempt.save()
+        self.assertEqual(self.login(PASSWORD).status_code, 302)
+
     def test_admin_login_is_limited_too(self):
         self.fail(5, url="/admin/login/")
         self.login(PASSWORD, url="/admin/login/")
