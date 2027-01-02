@@ -8,6 +8,8 @@ A Django web app that checks API endpoints and shows which ones fail, and why.
   from one IP address, or 20 from one IP address over all usernames (also on
   `/admin/`)
 - Add, edit and delete endpoints
+- With a required field, the JSON response must be an object such as
+  `{"id": 1}`, not a list or a single value
 - Expected status code, maximum response time (up to 10000 ms, because a check
   stops after 10 seconds) and required JSON field. A
   required field can only be checked in a response of up to 1,000,000 bytes.
