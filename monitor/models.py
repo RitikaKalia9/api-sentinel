@@ -65,3 +65,17 @@ class CheckResult(models.Model):
 
     class Meta:
         ordering = ["-checked_at", "-id"]
+
+
+class LoginAttempt(models.Model):
+    """Failed logins for one username from one IP address."""
+
+    username = models.CharField(max_length=150)
+    ip = models.CharField(max_length=45)
+    failures = models.PositiveIntegerField(default=0)
+    last_failure = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["username", "ip"], name="one_row_per_user_and_ip")
+        ]

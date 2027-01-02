@@ -4,6 +4,8 @@ A Django web app that checks API endpoints and shows which ones fail, and why.
 
 ## Features
 - Login and logout (the admin creates accounts)
+- After 5 wrong passwords for one username from one IP address, login is
+  blocked for 15 minutes (also on `/admin/`)
 - Add, edit and delete endpoints
 - Expected status code, maximum response time and required JSON field
 - Run a check, see pass or fail with the reason, and view run history
@@ -72,6 +74,7 @@ These are public test services and can sometimes be slow or down.
    | `DJANGO_SECRET_KEY` | Use Render's **Generate** button |
    | `DJANGO_ALLOWED_HOSTS` | Your host name without `https://`, such as `your-app.onrender.com` |
    | `DATABASE_URL` | The Internal Database URL |
+   | `CLIENT_IP_HEADER` | `HTTP_CF_CONNECTING_IP` (the visitor's address, for the login limit) |
    | `DJANGO_SUPERUSER_USERNAME` | Your login name |
    | `DJANGO_SUPERUSER_PASSWORD` | A long, new password |
    | `DJANGO_SUPERUSER_EMAIL` | Your email |

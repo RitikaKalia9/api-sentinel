@@ -77,6 +77,11 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
 
+# Failed logins are limited in monitor/lockout.py.
+AUTHENTICATION_BACKENDS = ["monitor.lockout.LimitedLoginBackend"]
+# On Render set CLIENT_IP_HEADER=HTTP_CF_CONNECTING_IP. Leave it empty locally.
+CLIENT_IP_HEADER = os.environ.get("CLIENT_IP_HEADER", "")
+
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "login"

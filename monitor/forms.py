@@ -3,6 +3,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 
+from .lockout import LOCKED_MESSAGE, is_locked
 from .models import Endpoint
 
 
@@ -11,6 +12,15 @@ class LoginForm(AuthenticationForm):
         "invalid_login": "Invalid username or password",
         "inactive": "Invalid username or password",
     }
+
+    def clean(self):
+        username = self.cleaned_data.get("username")
+        try:
+            return super().clean()
+        except ValidationError:
+            if username and is_locked(self.request, username):
+                raise ValidationError(LOCKED_MESSAGE)
+            raise
 
 
 class EndpointForm(forms.ModelForm):
