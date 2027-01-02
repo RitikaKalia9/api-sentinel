@@ -53,8 +53,11 @@ def _cut(sock):
         pass
 
 
-def _get_once(url, deadline):
-    """One GET request. Returns (status, location, body)."""
+def _get_once(url, deadline, expected_status):
+    """One GET request. Returns (status, location, body).
+
+    location is set only when the redirect has to be followed.
+    """
     parts, host, port, ip = safety.resolve(url)
     remaining = deadline - time.monotonic()
     if remaining <= 0:
@@ -73,9 +76,12 @@ def _get_once(url, deadline):
             path += "?" + quote(parts.query, safe="=&%/:?+,;@!$'()*-._~")
         connection.request("GET", path, headers={"User-Agent": "API-Sentinel", "Accept": "*/*"})
         response = connection.getresponse()
-        location = response.getheader("Location")
+        location = None
+        # A redirect is not followed if it is the status the user expects.
+        if response.status in REDIRECT_CODES and response.status != expected_status:
+            location = response.getheader("Location")
         body = b""
-        if not (response.status in REDIRECT_CODES and location):
+        if not location:
             body = response.read(MAX_BODY_BYTES)
         if time.monotonic() >= deadline:
             raise CheckError(TIMED_OUT)
@@ -90,12 +96,12 @@ def _get_once(url, deadline):
         connection.close()
 
 
-def fetch(url):
-    """GET a URL, checking every redirect. Returns (status, body)."""
+def fetch(url, expected_status):
+    """GET a URL, checking every redirect that is followed. Returns (status, body)."""
     deadline = time.monotonic() + TIMEOUT_SECONDS
     for _ in range(MAX_REDIRECTS + 1):
-        status, location, body = _get_once(url, deadline)
-        if status in REDIRECT_CODES and location:
+        status, location, body = _get_once(url, deadline, expected_status)
+        if location:
             url = urljoin(url, location)
             continue
         return status, body
@@ -123,7 +129,7 @@ def run_check(endpoint):
     status = elapsed_ms = None
     start = time.monotonic()
     try:
-        status, body = fetch(endpoint.url)
+        status, body = fetch(endpoint.url, endpoint.expected_status)
         elapsed_ms = round((time.monotonic() - start) * 1000)
         reason = judge(endpoint, status, elapsed_ms, body)
     except safety.UnsafeURL as error:
