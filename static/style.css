@@ -22,3 +22,5 @@ button, .button { padding: 6px 14px; cursor: pointer; }
 .chart .pass rect { fill: #1b6e3c; }
 .chart .fail rect, .chart .fail text { fill: #b42318; }
 .chart .fail text { font-size: 18px; font-weight: bold; }
+h1 { line-height: 1.3; }
+.card input:not([type="hidden"]) { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
